@@ -215,8 +215,18 @@ const QUIZ_DATA = [
   { grade: "4 курс", difficulty: "Сложный", questions: [{ country: "Исландия", options: ["Ирландия", "Исландия", "Куба", "Шри-Ланка"] }, { country: "Непал", options: ["Бутан", "Непал", "Лаос", "Панама"] }, { country: "Куба", options: ["Ямайка", "Гаити", "Куба", "Панама"] }, { country: "Шри-Ланка", options: ["Мадагаскар", "Тайвань", "Шри-Ланка", "Кипр"] }, { country: "Лаос", options: ["Вьетнам", "Камбоджа", "Лаос", "Непал"] }, { country: "Панама", options: ["Коста-Рика", "Куба", "Панама", "Никарагуа"] }] }
 ];
 
-let playerName = "Игрок", currentLevelIdx = 0, currentQIdx = 0, score = 0, streak = 0, timerInterval = null, timeLeft = 15;
+let playerName = "Игрок", currentQuestions = [], currentLevelTitle = "", currentQIdx = 0, score = 0, streak = 0, timerInterval = null, timeLeft = 15;
 const letters = ["А", "Б", "В", "Г"];
+
+// Функция случайного перемешивания массива (алгоритм Фишера — Йетса)
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 const levelsList = document.getElementById("levels-list");
 QUIZ_DATA.forEach((lvl, idx) => {
@@ -226,6 +236,14 @@ QUIZ_DATA.forEach((lvl, idx) => {
   btn.onclick = () => startQuiz(idx);
   levelsList.appendChild(btn);
 });
+
+// Добавляем кнопку случайного микса из всех 30 стран
+const mixBtn = document.createElement("button");
+mixBtn.className = "level-btn";
+mixBtn.style.borderColor = "rgba(56, 189, 248, 0.45)";
+mixBtn.innerHTML = `<span>🎲 Случайный микс • Все страны</span> <span class="badge">6 из 30</span>`;
+mixBtn.onclick = () => startQuiz("mix");
+levelsList.appendChild(mixBtn);
 
 renderLeaderboard("start-leaderboard");
 
@@ -244,7 +262,26 @@ function showHint(countryName) {
 function startQuiz(levelIdx) {
   const inputVal = document.getElementById("player-name").value.trim();
   playerName = inputVal !== "" ? inputVal : "Игрок";
-  currentLevelIdx = levelIdx; currentQIdx = 0; score = 0; streak = 0;
+
+  let rawQuestions = [];
+  if (levelIdx === "mix") {
+    // Собираем все 30 вопросов со всех уровней и берём 6 случайных
+    const allQuestions = QUIZ_DATA.flatMap(lvl => lvl.questions);
+    rawQuestions = shuffle(allQuestions).slice(0, 6);
+    currentLevelTitle = "Случайный микс (6 из 30)";
+  } else {
+    const level = QUIZ_DATA[levelIdx];
+    rawQuestions = shuffle(level.questions);
+    currentLevelTitle = `${level.grade} • ${level.difficulty}`;
+  }
+
+  // Перемешиваем также варианты ответов (А, Б, В, Г) внутри каждого вопроса
+  currentQuestions = rawQuestions.map(q => ({
+    country: q.country,
+    options: shuffle(q.options)
+  }));
+
+  currentQIdx = 0; score = 0; streak = 0;
   document.getElementById("screen-start").classList.add("hidden");
   document.getElementById("screen-result").classList.add("hidden");
   document.getElementById("screen-quiz").classList.remove("hidden");
@@ -267,9 +304,9 @@ function startTimer(correctCountry) {
 }
 
 function renderQuestion() {
-  const level = QUIZ_DATA[currentLevelIdx], q = level.questions[currentQIdx];
+  const q = currentQuestions[currentQIdx];
   document.getElementById("fact-box").classList.add("hidden");
-  document.getElementById("level-label").textContent = `${level.grade} • ${level.difficulty}`;
+  document.getElementById("level-label").textContent = currentLevelTitle;
   document.getElementById("streak-pill").textContent = `🔥 Серия: ${streak}`;
   document.getElementById("question-heading").textContent = `Вопрос ${currentQIdx + 1} из 6: Какая страна на карте?`;
   document.getElementById("progress-fill").style.width = `${((currentQIdx + 1) / 6) * 100}%`;
@@ -318,12 +355,11 @@ function renderLeaderboard(containerId) {
 }
 
 function showResult() {
-  const level = QUIZ_DATA[currentLevelIdx];
-  saveScore(playerName, level.grade, score);
+  saveScore(playerName, currentLevelTitle, score);
   document.getElementById("screen-quiz").classList.add("hidden");
   document.getElementById("screen-result").classList.remove("hidden");
   document.getElementById("result-title").textContent = `${playerName}, тест пройден!`;
-  document.getElementById("result-level-name").textContent = `Уровень: ${level.grade} (${level.difficulty})`;
+  document.getElementById("result-level-name").textContent = `Режим: ${currentLevelTitle}`;
   document.getElementById("score-text").textContent = `${score}/6`;
   document.getElementById("score-percent").textContent = `${Math.round((score / 6) * 100)}%`;
   document.getElementById("feedback-text").textContent = score <= 2 ? "Хорошая разминка — попробуйте подсказку региона." : (score <= 4 ? "Достойный результат!" : "Блестяще! Отличное знание карты мира.");
