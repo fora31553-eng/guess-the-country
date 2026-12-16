@@ -4,16 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GeoContour — Угадай страну по контуру</title>
-<script>
-const cdn = "https://jsdelivr.net";
-document.write('<scr' + 'ipt src="' + cdn + 'd3@7"></scr' + 'ipt>');
-document.write('<scr' + 'ipt src="' + cdn + 'topojson-client@3"></scr' + 'ipt>');
-</script>
 <style>
   :root {
     --bg: #070d19;
-    --card: rgba(17, 25, 40, 0.88);
-    --border: rgba(255, 255, 255, 0.1);
+    --card: rgba(17, 25, 40, 0.92);
+    --border: rgba(255, 255, 255, 0.12);
     --text: #f8fafc;
     --muted: #94a3b8;
     --accent: #38bdf8;
@@ -57,24 +52,21 @@ document.write('<scr' + 'ipt src="' + cdn + 'topojson-client@3"></scr' + 'ipt>')
   }
   h1 { font-size: 28px; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.5px; }
   p.sub { color: var(--muted); margin-bottom: 24px; font-size: 15px; }
-
   .input-row { display: flex; gap: 12px; margin-bottom: 20px; }
   .name-input {
     flex: 1;
     padding: 14px 18px;
     border-radius: 14px;
     border: 1px solid var(--border);
-    background: rgba(15, 23, 42, 0.8);
+    background: rgba(15, 23, 42, 0.85);
     color: var(--text);
     font-size: 16px;
     outline: none;
-    transition: 0.2s;
   }
-  .name-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
-
+  .name-input:focus { border-color: var(--accent); }
   .levels { display: grid; grid-template-columns: 1fr; gap: 10px; }
   .level-btn {
-    background: rgba(30, 41, 59, 0.7);
+    background: rgba(30, 41, 59, 0.75);
     border: 1px solid var(--border);
     color: var(--text);
     padding: 15px 20px;
@@ -85,230 +77,73 @@ document.write('<scr' + 'ipt src="' + cdn + 'topojson-client@3"></scr' + 'ipt>')
     align-items: center;
     font-size: 16px;
     font-weight: 600;
-    transition: all 0.2s;
   }
-  .level-btn:hover {
-    border-color: var(--accent);
-    background: rgba(56, 189, 248, 0.12);
-    transform: translateY(-2px);
-  }
+  .level-btn:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
   .badge {
     font-size: 12px;
     background: rgba(15, 23, 42, 0.9);
     padding: 5px 12px;
     border-radius: 20px;
     color: var(--accent);
-    border: 1px solid rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.25);
   }
-
-  /* Прогресс и шапка вопроса */
-  .progress-track {
-    width: 100%;
-    height: 6px;
-    background: rgba(255,255,255,0.08);
-    border-radius: 10px;
-    overflow: hidden;
-    margin-bottom: 18px;
-  }
-  .progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #38bdf8, #818cf8);
-    width: 16%;
-    transition: width 0.35s ease;
-  }
-  .stats-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 16px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .pill {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid var(--border);
-    padding: 6px 12px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-  }
+  .progress-track { width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; margin-bottom: 18px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); width: 16%; transition: width 0.35s ease; }
+  .stats-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
+  .pill { background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border); padding: 6px 12px; border-radius: 10px; font-weight: 600; }
   .timer-pill { color: var(--gold); }
-
   .quiz-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: stretch; }
   @media (max-width: 640px) { .quiz-grid { grid-template-columns: 1fr; } }
-
-  /* Карта с координатной сеткой */
   .map-box {
     position: relative;
     background-color: #091221;
-    background-image:
-      linear-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
+    background-image: linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
     background-size: 24px 24px;
-    border: 1px solid rgba(56, 189, 248, 0.2);
+    border: 1px solid rgba(56, 189, 248, 0.25);
     border-radius: 18px;
     height: 290px;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    box-shadow: inset 0 0 30px rgba(0,0,0,0.6);
+    padding: 18px 18px 44px 18px;
   }
-  .map-box svg { width: 100%; height: 100%; filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.35)); }
-  .country-path { fill: #38bdf8; stroke: #e0f2fe; stroke-width: 1; transition: fill 0.3s; }
-  .hint-overlay {
-    position: absolute;
-    bottom: 10px;
-    left: 10px;
-    right: 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .hint-btn {
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid var(--border);
-    color: var(--muted);
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 12px;
-    cursor: pointer;
-    transition: 0.2s;
-  }
-  .hint-btn:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
-  .hint-text { font-size: 12px; color: var(--accent); background: rgba(15,23,42,0.9); padding: 5px 10px; border-radius: 8px; }
-
+  .map-box svg { width: 100%; height: 100%; filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.4)); }
+  .country-path { fill: #38bdf8; stroke: #e0f2fe; stroke-width: 1.2; stroke-linejoin: round; }
+  .hint-overlay { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hint-btn { background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  .hint-text { font-size: 11px; color: var(--accent); background: rgba(15,23,42,0.92); padding: 5px 10px; border-radius: 8px; }
   .options { display: flex; flex-direction: column; justify-content: center; gap: 10px; }
-  .opt-btn {
-    background: rgba(30, 41, 59, 0.8);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 15px 16px;
-    border-radius: 12px;
-    text-align: left;
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .opt-letter {
-    background: rgba(15, 23, 42, 0.8);
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+  .opt-btn { background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border); color: var(--text); padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .opt-letter { background: rgba(15, 23, 42, 0.85); width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--accent); }
   .opt-btn.correct { background: var(--correct) !important; border-color: var(--correct); color: #fff; font-weight: 700; }
-  .opt-btn.correct .opt-letter { background: rgba(0,0,0,0.2); color: #fff; }
   .opt-btn.wrong { background: var(--wrong) !important; border-color: var(--wrong); color: #fff; }
-  .opt-btn.wrong .opt-letter { background: rgba(0,0,0,0.2); color: #fff; }
-  .opt-btn:disabled { cursor: default; }
-
-  /* Факт */
-  .fact-card {
-    margin-top: 20px;
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-left: 4px solid var(--accent);
-    padding: 16px 18px;
-    border-radius: 14px;
-    animation: fadeIn 0.25s ease;
-  }
+  .fact-card { margin-top: 20px; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.25); border-left: 4px solid var(--accent); padding: 16px 18px; border-radius: 14px; }
   .fact-title { font-weight: 700; font-size: 15px; color: var(--accent); margin-bottom: 6px; }
   .fact-text { font-size: 14px; line-height: 1.5; color: #cbd5e1; margin-bottom: 14px; }
-  .next-btn {
-    background: linear-gradient(135deg, #38bdf8, #2563eb);
-    color: #fff;
-    border: none;
-    padding: 11px 24px;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    float: right;
-  }
-  .next-btn:hover { opacity: 0.92; }
+  .next-btn { background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff; border: none; padding: 11px 24px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; float: right; }
   .clearfix::after { content: ""; clear: both; display: table; }
-
-  /* Итог и таблица рекордов */
   .result-box { text-align: center; }
-  .score-circle {
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    border: 4px solid var(--accent);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    margin: 18px auto;
-    background: rgba(56, 189, 248, 0.08);
-    box-shadow: 0 0 25px var(--accent-glow);
-  }
-  .score-num { font-size: 34px; font-weight: 800; color: var(--text); line-height: 1; }
-  .score-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-  .leaderboard {
-    margin-top: 24px;
-    background: rgba(15, 23, 42, 0.75);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-    text-align: left;
-  }
-  .leaderboard h3 { font-size: 14px; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .lb-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 8px 10px;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-    font-size: 14px;
-  }
-  .lb-row:last-child { border-bottom: none; }
-  .restart-btn {
-    background: linear-gradient(135deg, #38bdf8, #2563eb);
-    color: white;
-    border: none;
-    padding: 14px 36px;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 20px;
-  }
+  .score-circle { width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 18px auto; }
+  .score-num { font-size: 34px; font-weight: 800; }
+  .score-sub { font-size: 12px; color: var(--muted); }
+  .leaderboard { margin-top: 24px; background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: left; }
+  .leaderboard h3 { font-size: 13px; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; }
+  .lb-row { display: flex; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 14px; }
+  .restart-btn { background: linear-gradient(135deg, #38bdf8, #2563eb); color: white; border: none; padding: 14px 36px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 20px; }
   .hidden { display: none !important; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 </head>
 <body>
-
 <div class="container">
-  <!-- ЭКРАН 1: Старт -->
   <div id="screen-start">
-    <span class="top-tag">Географический тренажёр • Точные карты</span>
+    <span class="top-tag">Географический тренажёр • 9 класс — 4 курс</span>
     <h1>Угадай страну по контуру</h1>
     <p class="sub">Введите своё имя и выберите уровень сложности по классу или курсу</p>
-    <div class="input-row">
-      <input type="text" id="player-name" class="name-input" placeholder="Введите ваше имя..." maxlength="25">
-    </div>
+    <div class="input-row"><input type="text" id="player-name" class="name-input" placeholder="Введите ваше имя..." maxlength="25"></div>
     <div class="levels" id="levels-list"></div>
     <div id="start-leaderboard" class="leaderboard hidden"></div>
   </div>
-
-  <!-- ЭКРАН 2: Вопрос -->
   <div id="screen-quiz" class="hidden">
     <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
     <div class="stats-bar">
@@ -317,141 +152,71 @@ document.write('<scr' + 'ipt src="' + cdn + 'topojson-client@3"></scr' + 'ipt>')
       <div class="pill" id="streak-pill">🔥 Серия: 0</div>
       <div class="pill timer-pill" id="timer-pill">⏱ 15с</div>
     </div>
-
-    <h1 style="font-size: 20px; margin-bottom: 16px;" id="question-heading">Вопрос 1 из 6: Какая это страна?</h1>
-
+    <h1 style="font-size: 20px; margin-bottom: 16px;" id="question-heading">Вопрос 1 из 6: Какая страна на карте?</h1>
     <div class="quiz-grid">
-      <div class="map-box" id="map-container">
-  <html lang="ru">
-  <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GeoContour — Угадай страну по контуру</title>
-
-            <span style="color: var(--muted);">Загрузка карты мира...</span>
-      </div>
+      <div class="map-box" id="map-container"></div>
       <div class="options" id="options-container"></div>
     </div>
-
     <div id="fact-box" class="fact-card clearfix hidden">
       <div class="fact-title" id="fact-country-title">Интересный факт</div>
       <div class="fact-text" id="fact-country-text"></div>
       <button class="next-btn" id="next-btn" onclick="nextQuestion()">Далее →</button>
     </div>
   </div>
-
-    <script>
+  <div id="screen-result" class="hidden result-box">
+    <span class="top-tag">Результат тестирования</span>
+    <h1 id="result-title">Викторина завершена!</h1>
+    <p class="sub" id="result-level-name"></p>
+    <div class="score-circle"><div class="score-num" id="score-text">0/6</div><div class="score-sub" id="score-percent">0%</div></div>
+    <p id="feedback-text" style="color: #cbd5e1; font-size: 15px;"></p>
+    <div id="result-leaderboard" class="leaderboard"></div>
+    <button class="restart-btn" onclick="resetQuiz()">Пройти ещё раз</button>
+  </div>
+</div>
+  <script>
 const COUNTRY_META = {
-  "Россия":     { id: "643", region: "Евразия (Восточная Европа / Северная Азия)", fact: "Самая большая страна в мире по площади (более 17 млн км²), охватывающая 11 часовых поясов." },
-  "Италия":     { id: "380", region: "Южная Европа (Средиземноморье)", fact: "На территории Италии находятся сразу два независимых государства-анклава — Ватикан и Сан-Марино." },
-  "США":        { id: "840", region: "Северная Америка", fact: "У Соединённых Штатов на федеральном уровне нет официально закреплённого государственного языка." },
-  "Китай":      { id: "156", region: "Восточная Азия", fact: "Несмотря на огромную территорию, весь Китай живёт по единому пекинскому времени." },
-  "Австралия":  { id: "036", region: "Океания (отдельный материк)", fact: "Единственная страна в мире, занимающая целый континент, где кенгуру больше, чем людей." },
-  "Польша":     { id: "616", region: "Центральная Европа", fact: "В Польше находится Беловежская пуща — один из последних сохранившихся первобытных лесов Европы, где обитают зубры." },
-
-  "Франция":    { id: "250", region: "Западная Европа", fact: "Франция — самая посещаемая туристами страна мира, а её территория по форме напоминает шестиугольник." },
-  "Япония":     { id: "392", region: "Восточная Азия (Тихий океан)", fact: "Архипелаг Японии состоит более чем из 14 000 островов, а в стране насчитывается свыше 100 действующих вулканов." },
-  "Египет":     { id: "818", region: "Северная Африка / Ближний Восток", fact: "Около 95% населения Египта проживает вдоль узкой полосы долины и дельты реки Нил." },
-  "Индия":      { id: "356", region: "Южная Азия (полуостров Индостан)", fact: "Индия — родина шахмат, алгебры и понятия числа ноль, а также самая населённая страна планеты." },
-  "Канада":     { id: "124", region: "Северная Америка", fact: "Канада обладает самой длинной береговой линией в мире и содержит больше озёр, чем все остальные страны вместе взятые." },
-  "Норвегия":   { id: "578", region: "Северная Европа (Скандинавия)", fact: "Знаменитые норвежские фьорды образовались в результате движения гигантских ледников миллионы лет назад." },
-
-  "Испания":    { id: "724", region: "Юго-Западная Европа (Пиренейский п-ов)", fact: "Испанский язык является официальным более чем в 20 странах мира, а в самой Испании производят почти половину всего оливкового масла." },
-  "Турция":     { id: "792", region: "Передняя Азия / Юго-Восточная Европа", fact: "Турция расположена сразу в двух частях света — Европе и Азии, а Стамбул — единственный мегаполис на двух континентах." },
-  "Мексика":    { id: "484", region: "Северная / Центральная Америка", fact: "Мексика подарила миру шоколад, кукурузу и перец чили, а её столица Мехико построена на месте древнего озера." },
-  "Казахстан":  { id: "398", region: "Центральная Азия", fact: "Самая большая страна в мире, не имеющая выхода к Мировому океану; здесь же расположен первый в мире космодром Байконур." },
-  "Аргентина":  { id: "032", region: "Южная Америка", fact: "Название страны происходит от латинского слова «argentum» (серебро), а на её юге находится самый южный город Земли — Ушуая." },
-  "ЮАР":        { id: "710", region: "Южная Африка", fact: "Единственное государство в мире, у которого сразу три официальные столицы: Претория, Кейптаун и Блумфонтейн." },
-
-  "Греция":     { id: "300", region: "Южная Европа (Балканский п-ов)", fact: "В состав Греции входит около 6 000 островов, из которых обитаемы лишь чуть более 200." },
-  "Чили":       { id: "152", region: "Южная Америка (Тихоокеанское побережье)", fact: "Самая длинная и узкая страна в мире: она тянется вдоль Тихого океана более чем на 4 300 км при средней ширине около 175 км." },
-  "Вьетнам":    { id: "704", region: "Юго-Восточная Азия (Индокитай)", fact: "Во Вьетнаме находится Шондонг — крупнейшая известная пещера в мире со своей собственной рекой и джунглями внутри." },
-  "Мадагаскар": { id: "450", region: "Восточная Африка (Индийский океан)", fact: "Около 90% видов растений и животных этого четвёртого по величине острова Земли больше нигде не встречаются." },
-  "Перу":       { id: "604", region: "Запад Южной Америки", fact: "Перу — родина картофеля (там выращивают более 3 000 его сортов) и центр древней империи инков с городом Мачу-Пикчу." },
-  "Мали":       { id: "466", region: "Западная Африка (Сахара)", fact: "В XIV веке правитель империи Мали Манса Муса считался самым богатым человеком в истории благодаря огромным запасам золота." },
-
-  "Исландия":   { id: "352", region: "Северная Европа (Северная Атлантика)", fact: "В Исландии практически нет комаров, а почти вся электроэнергия и отопление вырабатываются за счёт геотермальных источников." },
-  "Непал":      { id: "524", region: "Южная Азия (Гималаи)", fact: "Единственная страна с непрямоугольным государственным флагом, на территории которой расположены 8 из 14 высочайших гор мира, включая Эверест." },
-  "Куба":       { id: "192", region: "Карибский бассейн", fact: "Крупнейший остров Карибского моря, где обитает самая маленькая птица в мире — колибри-пчёлка размером около 5 см." },
-  "Шри-Ланка":  { id: "144", region: "Южная Азия (Индийский океан)", fact: "Остров в Индийском океане, известный во всём мире своим цейлонским чаем и формой, напоминающей каплю." },
-  "Лаос":       { id: "418", region: "Юго-Восточная Азия", fact: "Единственная страна в Юго-Восточной Азии, не имеющая выхода к морю." },
-  "Панама":     { id: "591", region: "Центральная Америка", fact: "Узкий перешеек, соединяющий Северную и Южную Америку: здесь можно увидеть, как солнце встаёт над Тихим океаном и садится в Атлантический." }
+  "Россия": { vb: "0 0 360 170", path: "M12,92 L22,74 L38,68 L48,54 L66,48 L88,42 L106,30 L128,28 L152,20 L182,18 L212,24 L245,22 L278,28 L312,34 L344,44 L350,56 L332,68 L318,66 L308,82 L316,104 L302,114 L292,94 L276,96 L264,114 L242,118 L220,114 L198,124 L172,126 L146,118 L122,122 L98,116 L76,124 L54,118 L36,122 L20,108 Z M4,68 L14,66 L14,74 L4,75 Z M326,74 L334,92 L328,96 L321,78 Z", region: "Евразия (Восточная Европа / Северная Азия)", fact: "Самая большая страна в мире по площади (более 17 млн км²), охватывающая 11 часовых поясов." },
+  "Италия": { vb: "0 0 200 220", path: "M44,24 L68,16 L94,20 L108,34 L96,48 L112,68 L134,94 L156,116 L176,134 L182,146 L168,154 L158,144 L152,168 L138,176 L132,162 L138,144 L118,122 L92,98 L72,72 L56,56 L38,44 Z M102,174 L132,176 L128,194 L106,188 Z M46,118 L62,116 L64,148 L48,150 Z", region: "Южная Европа (Апеннинский полуостров)", fact: "На территории Италии находятся сразу два независимых государства-анклава — Ватикан и Сан-Марино." },
+  "США": { vb: "0 0 320 200", path: "M58,42 L118,44 L178,46 L232,48 L266,34 L284,42 L274,64 L256,84 L246,112 L254,136 L244,142 L234,118 L206,116 L184,122 L166,118 L154,138 L142,136 L124,114 L96,112 L74,96 L56,74 Z M14,16 L46,14 L54,32 L38,42 L22,38 L12,48 L6,42 L16,28 Z M66,158 L76,156 L82,166 L72,170 Z", region: "Северная Америка", fact: "У Соединённых Штатов на федеральном уровне нет официально закреплённого государственного языка." },
+  "Китай": { vb: "0 0 280 220", path: "M24,96 L48,74 L78,72 L106,82 L138,76 L168,54 L196,26 L228,24 L252,42 L242,68 L222,76 L228,96 L244,118 L236,146 L212,168 L182,178 L154,174 L132,186 L112,172 L96,154 L66,148 L38,134 L20,114 Z M176,188 L188,186 L186,196 L174,195 Z", region: "Восточная Азия", fact: "Несмотря на огромную территорию, весь Китай живёт по единому пекинскому времени." },
+  "Австралия": { vb: "0 0 260 220", path: "M42,74 L74,54 L106,48 L124,32 L138,44 L156,46 L172,26 L186,48 L208,78 L224,112 L214,146 L192,166 L166,162 L144,144 L118,136 L82,144 L48,148 L34,126 L38,98 Z M178,178 L196,178 L192,196 L176,194 Z", region: "Океания (отдельный материк)", fact: "Единственная страна в мире, занимающая целый континент, где кенгуру больше, чем людей." },
+  "Польша": { vb: "0 0 220 200", path: "M64,28 L104,24 L148,30 L178,42 L186,78 L178,116 L186,148 L162,164 L134,154 L104,160 L74,146 L48,134 L38,98 L44,62 Z", region: "Центральная Европа", fact: "В Польше находится Беловежская пуща — один из последних сохранившихся первобытных лесов Европы, где обитают зубры." },
+  "Франция": { vb: "0 0 220 220", path: "M96,22 L124,36 L166,54 L178,74 L164,104 L172,134 L162,158 L132,166 L106,176 L72,168 L66,132 L54,96 L34,78 L42,62 L74,58 L84,42 Z M184,162 L194,160 L194,182 L183,180 Z", region: "Западная Европа", fact: "Франция — самая посещаемая туристами страна мира, а её территория по форме напоминает шестиугольник." },
+  "Япония": { vb: "0 0 220 240", path: "M154,18 L178,24 L184,42 L166,54 L152,44 Z M148,62 L162,74 L156,112 L138,144 L112,164 L88,172 L82,160 L108,144 L128,118 L138,84 Z M66,174 L84,172 L80,198 L62,194 Z M92,168 L108,166 L106,182 L90,180 Z", region: "Восточная Азия (Тихий океан)", fact: "Архипелаг Японии состоит более чем из 14 000 островов, а в стране насчитывается свыше 100 действующих вулканов." },
+  "Египет": { vb: "0 0 220 200", path: "M36,28 L108,34 L144,32 L152,58 L168,38 L178,44 L164,74 L154,64 L166,104 L182,148 L176,164 L42,164 L38,104 Z", region: "Северная Африка / Ближний Восток", fact: "Около 95% населения Египта проживает вдоль узкой полосы долины и дельты реки Нил." },
+  "Индия": { vb: "0 0 220 240", path: "M76,18 L102,24 L112,48 L136,64 L166,62 L188,48 L198,62 L178,86 L168,74 L146,84 L132,118 L112,158 L96,204 L82,164 L64,124 L42,96 L58,82 L68,54 Z", region: "Южная Азия (полуостров Индостан)", fact: "Индия — родина шахмат, алгебры и понятия числа ноль, а также самая населённая страна планеты." },
+  "Канада": { vb: "0 0 300 210", path: "M24,84 L48,54 L84,48 L118,34 L148,18 L178,24 L196,48 L174,78 L156,96 L176,112 L212,96 L248,106 L268,124 L244,146 L212,144 L194,166 L172,156 L138,154 L94,152 L44,148 L26,118 Z M124,14 L144,12 L152,26 L128,28 Z", region: "Северная Америка", fact: "Канада обладает самой длинной береговой линией в мире и содержит больше озёр, чем все остальные страны вместе взятые." },
+  "Норвегия": { vb: "0 0 220 240", path: "M158,16 L192,22 L184,42 L154,54 L134,78 L112,106 L98,136 L104,168 L84,196 L56,208 L38,192 L42,162 L62,134 L86,104 L112,72 L136,42 Z", region: "Северная Европа (Скандинавия)", fact: "Знаменитые норвежские фьорды образовались в результате движения гигантских ледников миллионы лет назад." },
+  "Испания": { vb: "0 0 240 200", path: "M34,34 L88,38 L146,48 L194,64 L182,94 L164,122 L148,148 L108,164 L74,162 L58,144 L64,104 L62,68 L32,62 Z M196,104 L208,102 L206,112 L194,112 Z", region: "Юго-Западная Европа (Пиренейский п-ов)", fact: "Испанский язык является официальным более чем в 20 странах мира, а в самой Испании производят почти половину всего оливкового масла." },
+  "Турция": { vb: "0 0 300 160", path: "M22,42 L54,36 L68,48 L112,42 L168,38 L224,42 L268,46 L278,74 L264,104 L218,108 L174,112 L134,118 L94,114 L52,112 L28,94 L34,68 Z", region: "Передняя Азия / Юго-Восточная Европа", fact: "Турция расположена сразу в двух частях света — Европе и Азии, а Стамбул — единственный мегаполис на двух континентах." },
+  "Мексика": { vb: "0 0 260 200", path: "M22,24 L78,32 L114,56 L138,88 L164,118 L194,124 L208,102 L234,104 L228,132 L196,144 L172,156 L136,146 L98,124 L68,94 L46,62 L38,84 L28,80 L34,48 L18,38 Z", region: "Северная / Центральная Америка", fact: "Мексика подарила миру шоколад, кукурузу и перец чили, а её столица Мехико построена на месте древнего озера." },
+  "Казахстан": { vb: "0 0 300 180", path: "M24,68 L58,52 L98,46 L144,34 L194,38 L238,52 L274,74 L262,108 L228,124 L186,122 L152,134 L114,126 L84,112 L56,122 L32,102 Z", region: "Центральная Азия", fact: "Самая большая страна в мире, не имеющая выхода к Мировому океану; здесь же расположен первый в мире космодром Байконур." },
+  "Аргентина": { vb: "0 0 180 260", path: "M78,18 L116,24 L136,48 L124,78 L118,112 L102,146 L88,182 L84,224 L96,238 L78,242 L64,214 L62,168 L64,114 L68,64 Z", region: "Южная Америка", fact: "Название страны происходит от латинского слова «argentum» (серебро), а на её юге находится самый южный город Земли — Ушуая." },
+  "ЮАР": { vb: "0 0 220 200", path: "M54,74 L94,64 L128,44 L164,48 L178,78 L162,114 L132,144 L94,158 L58,154 L46,122 Z", region: "Южная Африка", fact: "Единственное государство в мире, у которого сразу три официальные столицы: Претория, Кейптаун и Блумфонтейн." },
+  "Греция": { vb: "0 0 220 220", path: "M52,44 L108,34 L144,38 L122,58 L104,78 L114,98 L94,114 L104,138 L84,148 L72,126 L62,96 L48,68 Z M96,174 L144,178 L142,188 L94,184 Z M138,114 L152,116 L148,132 L136,128 Z", region: "Южная Европа (Балканский п-ов)", fact: "В состав Греции входит около 6 000 островов, из которых обитаемы лишь чуть более 200." },
+  "Чили": { vb: "0 0 140 280", path: "M64,12 L78,16 L76,68 L72,124 L68,178 L74,228 L86,258 L68,264 L54,234 L56,176 L58,118 L60,64 Z", region: "Южная Америка (Тихоокеанское побережье)", fact: "Самая длинная и узкая страна в мире: она тянется вдоль Тихого океана более чем на 4 300 км при средней ширине около 175 км." },
+  "Вьетнам": { vb: "0 0 180 250", path: "M64,18 L106,24 L118,44 L98,64 L96,94 L118,128 L124,168 L108,204 L84,224 L72,212 L88,184 L96,144 L82,102 L68,64 Z", region: "Юго-Восточная Азия (Индокитай)", fact: "Во Вьетнаме находится Шондонг — крупнейшая известная пещера в мире со своей собственной рекой и джунглями внутри." },
+  "Мадагаскар": { vb: "0 0 180 240", path: "M118,22 L134,44 L128,94 L114,154 L94,204 L68,208 L58,184 L74,134 L88,84 L104,44 Z", region: "Восточная Африка (Индийский океан)", fact: "Около 90% видов растений и животных этого четвёртого по величине острова Земли больше нигде не встречаются." },
+  "Перу": { vb: "0 0 200 230", path: "M54,28 L88,24 L112,56 L128,98 L148,134 L138,174 L116,194 L84,168 L58,124 L38,78 Z", region: "Запад Южной Америки", fact: "Перу — родина картофеля (там выращивают более 3 000 его сортов) и центр древней империи инков с городом Мачу-Пикчу." },
+  "Мали": { vb: "0 0 220 210", path: "M84,22 L124,44 L168,78 L164,108 L124,112 L98,144 L68,168 L36,154 L32,124 L64,108 L78,64 Z", region: "Западная Африка (Сахара)", fact: "В XIV веке правитель империи Мали Манса Муса считался самым богатым человеком в истории благодаря огромным запасам золота." },
+  "Исландия": { vb: "0 0 240 180", path: "M42,42 L74,34 L82,48 L118,42 L158,38 L194,48 L204,78 L184,114 L138,132 L88,128 L54,112 L34,84 L48,68 Z", region: "Северная Европа (Северная Атлантика)", fact: "В Исландии практически нет комаров, а почти вся электроэнергия и отопление вырабатываются за счёт геотермальных источников." },
+  "Непал": { vb: "0 0 260 160", path: "M24,42 L68,48 L118,68 L174,84 L232,92 L228,122 L172,116 L114,98 L62,78 L18,68 Z", region: "Южная Азия (Гималаи)", fact: "Единственная страна с непрямоугольным государственным флагом, на территории которой расположены 8 из 14 высочайших гор мира, включая Эверест." },
+  "Куба": { vb: "0 0 280 150", path: "M22,58 L64,44 L118,54 L174,76 L228,96 L258,104 L248,118 L204,114 L154,94 L98,74 L52,68 L18,74 Z", region: "Карибский бассейн", fact: "Крупнейший остров Карибского моря, где обитает самая маленькая птица в мире — колибри-пчёлка размером около 5 см." },
+  "Шри-Ланка": { vb: "0 0 180 230", path: "M84,22 L98,38 L114,78 L122,128 L108,178 L82,194 L64,174 L62,124 L72,68 Z", region: "Южная Азия (Индийский океан)", fact: "Остров в Индийском океане, известный во всём мире своим цейлонским чаем и формой, напоминающей каплю." },
+  "Лаос": { vb: "0 0 180 230", path: "M48,24 L84,34 L94,64 L118,98 L138,138 L132,184 L108,194 L96,158 L78,118 L52,84 L38,54 Z", region: "Юго-Восточная Азия", fact: "Единственная страна в Юго-Восточной Азии, не имеющая выхода к морю." },
+    "Панама": { vb: "0 0 280 150", path: "M18,74 L58,64 L98,72 L134,88 L168,68 L214,68 L258,84 L252,108 L212,96 L172,94 L136,112 L94,94 L52,88 L22,94 Z", region: "Центральная Америка", fact: "Узкий перешеек, соединяющий Северную и Южную Америку: здесь можно увидеть, как солнце встаёт над Тихим океаном и садится в Атлантический." }
 };
 
 const QUIZ_DATA = [
-  {
-    grade: "9–10 класс", difficulty: "Лёгкий",
-    questions: [
-      { country: "Россия", options: ["Россия", "Канада", "Китай", "США"] },
-      { country: "Италия", options: ["Испания", "Греция", "Италия", "Франция"] },
-      { country: "США", options: ["Австралия", "США", "Бразилия", "Мексика"] },
-      { country: "Китай", options: ["Индия", "Монголия", "Китай", "Казахстан"] },
-      { country: "Австралия", options: ["Австралия", "Мадагаскар", "Исландия", "ЮАР"] },
-      { country: "Польша", options: ["Германия", "Франция", "Польша", "Украина"] }
-    ]
-  },
-  {
-    grade: "11 класс", difficulty: "Базовый",
-    questions: [
-      { country: "Франция", options: ["Испания", "Франция", "Польша", "Германия"] },
-      { country: "Япония", options: ["Филиппины", "Япония", "Индонезия", "Новая Зеландия"] },
-      { country: "Египет", options: ["Ливия", "Алжир", "Египет", "Судан"] },
-      { country: "Индия", options: ["Индия", "Пакистан", "Таиланд", "Иран"] },
-      { country: "Канада", options: ["Россия", "Норвегия", "Канада", "США"] },
-      { country: "Норвегия", options: ["Швеция", "Финляндия", "Норвегия", "Чили"] }
-    ]
-  },
-  {
-    grade: "1–2 курс", difficulty: "Средний",
-    questions: [
-      { country: "Испания", options: ["Португалия", "Испания", "Турция", "Франция"] },
-      { country: "Турция", options: ["Иран", "Греция", "Турция", "Египет"] },
-      { country: "Мексика", options: ["Аргентина", "Колумбия", "Мексика", "Перу"] },
-      { country: "Казахстан", options: ["Узбекистан", "Казахстан", "Монголия", "Турция"] },
-      { country: "Аргентина", options: ["Чили", "Бразилия", "Аргентина", "Перу"] },
-      { country: "ЮАР", options: ["Намибия", "ЮАР", "Кения", "Нигерия"] }
-    ]
-  },
-  {
-    grade: "3 курс", difficulty: "Повышенный",
-    questions: [
-      { country: "Греция", options: ["Италия", "Хорватия", "Греция", "Турция"] },
-      { country: "Чили", options: ["Перу", "Норвегия", "Чили", "Аргентина"] },
-      { country: "Вьетнам", options: ["Лаос", "Таиланд", "Вьетнам", "Малайзия"] },
-      { country: "Мадагаскар", options: ["Шри-Ланка", "Куба", "Мадагаскар", "Тайвань"] },
-      { country: "Перу", options: ["Эквадор", "Перу", "Боливия", "Колумбия"] },
-      { country: "Мали", options: ["Нигер", "Чад", "Мали", "Судан"] }
-    ]
-  },
-  {
-    grade: "4 курс", difficulty: "Сложный",
-    questions: [
-      { country: "Исландия", options: ["Ирландия", "Исландия", "Куба", "Шри-Ланка"] },
-      { country: "Непал", options: ["Бутан", "Непал", "Лаос", "Панама"] },
-      { country: "Куба", options: ["Ямайка", "Гаити", "Куба", "Панама"] },
-      { country: "Шри-Ланка", options: ["Мадагаскар", "Тайвань", "Шри-Ланка", "Кипр"] },
-      { country: "Лаос", options: ["Вьетнам", "Камбоджа", "Лаос", "Непал"] },
-      { country: "Панама", options: ["Коста-Рика", "Куба", "Панама", "Никарагуа"] }
-    ]
-  }
+  { grade: "9–10 класс", difficulty: "Лёгкий", questions: [{ country: "Россия", options: ["Россия", "Канада", "Китай", "США"] }, { country: "Италия", options: ["Испания", "Греция", "Италия", "Франция"] }, { country: "США", options: ["Австралия", "США", "Бразилия", "Мексика"] }, { country: "Китай", options: ["Индия", "Монголия", "Китай", "Казахстан"] }, { country: "Австралия", options: ["Австралия", "Мадагаскар", "Исландия", "ЮАР"] }, { country: "Польша", options: ["Германия", "Франция", "Польша", "Украина"] }] },
+  { grade: "11 класс", difficulty: "Базовый", questions: [{ country: "Франция", options: ["Испания", "Франция", "Польша", "Германия"] }, { country: "Япония", options: ["Филиппины", "Япония", "Индонезия", "Новая Зеландия"] }, { country: "Египет", options: ["Ливия", "Алжир", "Египет", "Судан"] }, { country: "Индия", options: ["Индия", "Пакистан", "Таиланд", "Иран"] }, { country: "Канада", options: ["Россия", "Норвегия", "Канада", "США"] }, { country: "Норвегия", options: ["Швеция", "Финляндия", "Норвегия", "Чили"] }] },
+  { grade: "1–2 курс", difficulty: "Средний", questions: [{ country: "Испания", options: ["Португалия", "Испания", "Турция", "Франция"] }, { country: "Турция", options: ["Иран", "Греция", "Турция", "Египет"] }, { country: "Мексика", options: ["Аргентина", "Колумбия", "Мексика", "Перу"] }, { country: "Казахстан", options: ["Узбекистан", "Казахстан", "Монголия", "Турция"] }, { country: "Аргентина", options: ["Чили", "Бразилия", "Аргентина", "Перу"] }, { country: "ЮАР", options: ["Намибия", "ЮАР", "Кения", "Нигерия"] }] },
+  { grade: "3 курс", difficulty: "Повышенный", questions: [{ country: "Греция", options: ["Италия", "Хорватия", "Греция", "Турция"] }, { country: "Чили", options: ["Перу", "Норвегия", "Чили", "Аргентина"] }, { country: "Вьетнам", options: ["Лаос", "Таиланд", "Вьетнам", "Малайзия"] }, { country: "Мадагаскар", options: ["Шри-Ланка", "Куба", "Мадагаскар", "Тайвань"] }, { country: "Перу", options: ["Эквадор", "Перу", "Боливия", "Колумбия"] }, { country: "Мали", options: ["Нигер", "Чад", "Мали", "Судан"] }] },
+  { grade: "4 курс", difficulty: "Сложный", questions: [{ country: "Исландия", options: ["Ирландия", "Исландия", "Куба", "Шри-Ланка"] }, { country: "Непал", options: ["Бутан", "Непал", "Лаос", "Панама"] }, { country: "Куба", options: ["Ямайка", "Гаити", "Куба", "Панама"] }, { country: "Шри-Ланка", options: ["Мадагаскар", "Тайвань", "Шри-Ланка", "Кипр"] }, { country: "Лаос", options: ["Вьетнам", "Камбоджа", "Лаос", "Непал"] }, { country: "Панама", options: ["Коста-Рика", "Куба", "Панама", "Никарагуа"] }] }
 ];
 
-let worldFeatures = null;
-let playerName = "Игрок";
-let currentLevelIdx = 0;
-let currentQIdx = 0;
-let score = 0;
-let streak = 0;
-let timerInterval = null;
-let timeLeft = 15;
+let playerName = "Игрок", currentLevelIdx = 0, currentQIdx = 0, score = 0, streak = 0, timerInterval = null, timeLeft = 15;
 const letters = ["А", "Б", "В", "Г"];
-
-fetch("https://jsdelivr.net" + "npm/world-atlas@2/countries-110m.json")
-  .then(res => res.json())
-  .then(topology => {
-    worldFeatures = topojson.feature(topology, topology.objects.countries).features;
-  })
-  .catch(() => console.warn("Не удалось загрузить внешнюю карту"));
 
 const levelsList = document.getElementById("levels-list");
 QUIZ_DATA.forEach((lvl, idx) => {
@@ -464,49 +229,22 @@ QUIZ_DATA.forEach((lvl, idx) => {
 
 renderLeaderboard("start-leaderboard");
 
-function renderRealMap(countryName) {
+function renderMap(countryName) {
   const box = document.getElementById("map-container");
   const meta = COUNTRY_META[countryName];
-  if (!worldFeatures || !meta) {
-    box.innerHTML = `<span style="color:var(--muted)">Загрузка контура ${countryName}...</span>`;
-    return;
-  }
-  let feature = worldFeatures.find(f => String(f.id) === meta.id);
-  if (!feature) return;
-
-  const rotateLon = countryName === "Россия" ? -100 : 0;
-  const projection = d3.geoMercator().rotate([rotateLon, 0]);
-  projection.fitExtent([[25, 25], [375, 255]], feature);
-  const pathGenerator = d3.geoPath().projection(projection);
-    box.innerHTML = `
-    <svg viewBox="0 0 400 280">
-      <path class="country-path" d="${pathGenerator(feature)}" />
-    </svg>
-    <div class="hint-overlay">
-      <button class="hint-btn" id="hint-btn" onclick="showHint('${countryName}')">💡 Подсказка (регион)</button>
-      <span class="hint-text hidden" id="hint-text"></span>
-    </div>
-  `;
+  if (!meta) return;
+  box.innerHTML = `<svg viewBox="${meta.vb}" preserveAspectRatio="xMidYMid meet"><path class="country-path" d="${meta.path}" /></svg><div class="hint-overlay"><button class="hint-btn" id="hint-btn" onclick="showHint('${countryName}')">💡 Подсказка (регион)</button><span class="hint-text hidden" id="hint-text"></span></div>`;
 }
 
 function showHint(countryName) {
-  const hintText = document.getElementById("hint-text");
-  const hintBtn = document.getElementById("hint-btn");
-  if (hintText && COUNTRY_META[countryName]) {
-    hintText.textContent = COUNTRY_META[countryName].region;
-    hintText.classList.remove("hidden");
-    hintBtn.disabled = true;
-  }
+  const hintText = document.getElementById("hint-text"), hintBtn = document.getElementById("hint-btn");
+  if (hintText && COUNTRY_META[countryName]) { hintText.textContent = COUNTRY_META[countryName].region; hintText.classList.remove("hidden"); hintBtn.disabled = true; }
 }
 
 function startQuiz(levelIdx) {
   const inputVal = document.getElementById("player-name").value.trim();
   playerName = inputVal !== "" ? inputVal : "Игрок";
-  currentLevelIdx = levelIdx;
-  currentQIdx = 0;
-  score = 0;
-  streak = 0;
-
+  currentLevelIdx = levelIdx; currentQIdx = 0; score = 0; streak = 0;
   document.getElementById("screen-start").classList.add("hidden");
   document.getElementById("screen-result").classList.add("hidden");
   document.getElementById("screen-quiz").classList.remove("hidden");
@@ -520,30 +258,22 @@ function startTimer(correctCountry) {
   const timerPill = document.getElementById("timer-pill");
   timerPill.textContent = `⏱ ${timeLeft}с`;
   timerPill.style.color = "var(--gold)";
-
   timerInterval = setInterval(() => {
     timeLeft--;
     timerPill.textContent = `⏱ ${timeLeft}с`;
     if (timeLeft <= 5) timerPill.style.color = "var(--wrong)";
-    if (timeLeft <= 0) {
-      clearInterval(timerInterval);
-      handleAnswer(null, false, correctCountry, true);
-    }
+    if (timeLeft <= 0) { clearInterval(timerInterval); handleAnswer(null, false, correctCountry, true); }
   }, 1000);
 }
 
 function renderQuestion() {
-  const level = QUIZ_DATA[currentLevelIdx];
-  const q = level.questions[currentQIdx];
-
+  const level = QUIZ_DATA[currentLevelIdx], q = level.questions[currentQIdx];
   document.getElementById("fact-box").classList.add("hidden");
   document.getElementById("level-label").textContent = `${level.grade} • ${level.difficulty}`;
   document.getElementById("streak-pill").textContent = `🔥 Серия: ${streak}`;
   document.getElementById("question-heading").textContent = `Вопрос ${currentQIdx + 1} из 6: Какая страна на карте?`;
   document.getElementById("progress-fill").style.width = `${((currentQIdx + 1) / 6) * 100}%`;
-
-  renderRealMap(q.country);
-
+  renderMap(q.country);
   const optsBox = document.getElementById("options-container");
   optsBox.innerHTML = "";
   q.options.forEach((opt, i) => {
@@ -553,115 +283,54 @@ function renderQuestion() {
     btn.onclick = () => handleAnswer(btn, opt === q.country, q.country, false);
     optsBox.appendChild(btn);
   });
-
   startTimer(q.country);
 }
 
 function handleAnswer(selectedBtn, isCorrect, correctCountry, isTimeout) {
   clearInterval(timerInterval);
-  const buttons = document.querySelectorAll(".opt-btn");
-  buttons.forEach(b => {
-    b.disabled = true;
-    if (b.textContent.includes(correctCountry)) b.classList.add("correct");
-  });
-
+  document.querySelectorAll(".opt-btn").forEach(b => { b.disabled = true; if (b.textContent.includes(correctCountry)) b.classList.add("correct"); });
   const pathEl = document.querySelector(".country-path");
-
-  if (isCorrect) {
-    score++;
-    streak++;
-    if (pathEl) pathEl.style.fill = "#10b981";
-  } else {
-    streak = 0;
-    if (selectedBtn) selectedBtn.classList.add("wrong");
-    if (pathEl) pathEl.style.fill = "#ef4444";
-  }
+  if (isCorrect) { score++; streak++; if (pathEl) pathEl.style.fill = "#10b981"; }
+  else { streak = 0; if (selectedBtn) selectedBtn.classList.add("wrong"); if (pathEl) pathEl.style.fill = "#ef4444"; }
   document.getElementById("streak-pill").textContent = `🔥 Серия: ${streak}`;
-
   const factBox = document.getElementById("fact-box");
-  let statusPrefix = isTimeout
-    ? `⏰ Время вышло! Это ${correctCountry}.`
-    : (isCorrect ? `✅ Верно! ${correctCountry}:` : `❌ Ошибка! Это ${correctCountry}:`);
-  document.getElementById("fact-country-title").textContent = statusPrefix;
+  document.getElementById("fact-country-title").textContent = isTimeout ? `⏰ Время вышло! Это ${correctCountry}.` : (isCorrect ? `✅ Верно! ${correctCountry}:` : `❌ Ошибка! Это ${correctCountry}:`);
   document.getElementById("fact-country-text").textContent = COUNTRY_META[correctCountry]?.fact || "";
-
   document.getElementById("next-btn").textContent = currentQIdx < 5 ? "Следующий контур →" : "Смотреть итоги →";
   factBox.classList.remove("hidden");
 }
 
-function nextQuestion() {
-  currentQIdx++;
-  if (currentQIdx < 6) renderQuestion();
-  else showResult();
-}
+function nextQuestion() { currentQIdx++; if (currentQIdx < 6) renderQuestion(); else showResult(); }
 
 function saveScore(name, grade, points) {
   const key = "geo_quiz_scores_v1";
   const list = JSON.parse(localStorage.getItem(key) || "[]");
-  list.unshift({ name, grade, points, date: new Date().toLocaleDateString("ru-RU") });
+  list.unshift({ name, grade, points });
   localStorage.setItem(key, JSON.stringify(list.slice(0, 5)));
 }
 
 function renderLeaderboard(containerId) {
   const el = document.getElementById(containerId);
   const list = JSON.parse(localStorage.getItem("geo_quiz_scores_v1") || "[]");
-  if (!list.length) {
-    el.classList.add("hidden");
-    return;
-  }
+  if (!list.length) { el.classList.add("hidden"); return; }
   el.classList.remove("hidden");
-  el.innerHTML = `<h3>🏆 Последние результаты</h3>` + list.map((item, i) => `
-    <div class="lb-row">
-      <span><strong>${i + 1}. ${item.name}</strong> <span style="color:var(--muted)">(${item.grade})</span></span>
-      <span style="color:var(--accent); font-weight:700;">${item.points} / 6</span>
-    </div>
-  `).join("");
+  el.innerHTML = `<h3>🏆 Последние результаты</h3>` + list.map((item, i) => `<div class="lb-row"><span><strong>${i + 1}. ${item.name}</strong> <span style="color:var(--muted)">(${item.grade})</span></span><span style="color:var(--accent); font-weight:700;">${item.points} / 6</span></div>`).join("");
 }
 
 function showResult() {
   const level = QUIZ_DATA[currentLevelIdx];
   saveScore(playerName, level.grade, score);
-
   document.getElementById("screen-quiz").classList.add("hidden");
   document.getElementById("screen-result").classList.remove("hidden");
   document.getElementById("result-title").textContent = `${playerName}, тест пройден!`;
   document.getElementById("result-level-name").textContent = `Уровень: ${level.grade} (${level.difficulty})`;
   document.getElementById("score-text").textContent = `${score}/6`;
   document.getElementById("score-percent").textContent = `${Math.round((score / 6) * 100)}%`;
-
-  let msg = "Блестяще! Отличное знание политической карты мира.";
-  if (score <= 2) msg = "Хорошая разминка — попробуйте воспользоваться подсказкой региона в следующий раз.";
-  else if (score <= 4) msg = "Достойный результат! Большинство контуров определено безошибочно.";
-  document.getElementById("feedback-text").textContent = msg;
-
+  document.getElementById("feedback-text").textContent = score <= 2 ? "Хорошая разминка — попробуйте подсказку региона." : (score <= 4 ? "Достойный результат!" : "Блестяще! Отличное знание карты мира.");
   renderLeaderboard("result-leaderboard");
 }
 
-function resetQuiz() {
-  document.getElementById("screen-result").classList.add("hidden");
-  document.getElementById("screen-start").classList.remove("hidden");
-  renderLeaderboard("start-leaderboard");
-}
+function resetQuiz() { document.getElementById("screen-result").classList.add("hidden"); document.getElementById("screen-start").classList.remove("hidden"); renderLeaderboard("start-leaderboard"); }
 </script>
 </body>
 </html>
-
-
-
-  <!-- ЭКРАН 3: Итог -->
-  <div id="screen-result" class="hidden result-box">
-    <span class="top-tag">Результат тестирования</span>
-    <h1 id="result-title">Викторина завершена!</h1>
-    <p class="sub" id="result-level-name"></p>
-    <div class="score-circle">
-      <span class="score-num" id="score-text">0/6</span>
-      <span class="score-sub" id="score-percent">0%</span>
-    </div>
-    <p id="feedback-text" style="color: var(--muted); max-width: 480px; margin: 0 auto;"></p>
-    <div id="result-leaderboard" class="leaderboard hidden"></div>
-    <button class="restart-btn" onclick="resetQuiz()">Пройти ещё раз</button>
-  </div>
-</div>
-
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
