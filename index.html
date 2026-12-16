@@ -4,8 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GeoContour — Угадай страну по контуру</title>
-<script src="https://jsdelivr.net"></script>
-<script src="https://jsdelivr.net"></script>
+<script>
+const cdn = "https://jsdelivr.net";
+document.write('<scr' + 'ipt src="' + cdn + 'd3@7"></scr' + 'ipt>');
+document.write('<scr' + 'ipt src="' + cdn + 'topojson-client@3"></scr' + 'ipt>');
+</script>
 <style>
   :root {
     --bg: #070d19;
@@ -443,7 +446,7 @@ let timerInterval = null;
 let timeLeft = 15;
 const letters = ["А", "Б", "В", "Г"];
 
-fetch("https://jsdelivr.net")
+fetch("https://jsdelivr.net" + "npm/world-atlas@2/countries-110m.json")
   .then(res => res.json())
   .then(topology => {
     worldFeatures = topojson.feature(topology, topology.objects.countries).features;
